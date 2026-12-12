@@ -42,6 +42,12 @@ from .rag import LANGUAGE_MODEL_FACTORY, QuestionRequest, RagEngine
 from .retrieval import CROSS_ENCODER_RERANKER, QUERY_EMBEDDER, HybridRetriever
 from .safety import SOURCE_GUARD
 from .storage import DOCUMENT_CATALOGUE, VECTOR_INDEX
+from .web_security import (
+    RateLimitPolicy,
+    SecurityHeadersPolicy,
+    SlidingWindowRateLimiter,
+    resolve_client_address,
+)
 
 LOGGER = logging.getLogger(__name__)
 
@@ -189,6 +195,18 @@ class RagWebApplication:
         self._frame_streamer = AnswerFrameStreamer(
             ServerSentEventEncoder(), self.HEARTBEAT_SECONDS
         )
+        self._rate_limiter = SlidingWindowRateLimiter()
+        self._rate_limit_policy = RateLimitPolicy(
+            enabled=settings.rate_limit_enabled,
+            window_seconds=settings.rate_limit_window_seconds,
+            ask_limit=settings.rate_limit_ask_requests,
+            search_limit=settings.rate_limit_search_requests,
+            public_limit=settings.rate_limit_public_requests,
+            api_limit=settings.rate_limit_api_requests,
+        )
+        self._security_headers = SecurityHeadersPolicy(
+            enabled=settings.security_headers_enabled
+        )
 
         self._retriever = HybridRetriever(
             settings=settings,
@@ -215,7 +233,11 @@ class RagWebApplication:
             version="1.0.0",
             lifespan=self._lifespan,
         )
+        # Starlette wraps middlewares LIFO: register innermost first, outermost last,
+        # so security headers are attached even to 401/303/429 responses.
         self.api.middleware("http")(self._require_session)
+        self.api.middleware("http")(self._enforce_rate_limit)
+        self.api.middleware("http")(self._apply_security_headers)
         self._register_routes()
         self._mount_static_assets()
 
@@ -280,6 +302,46 @@ class RagWebApplication:
     def _is_public_path(self, path: str) -> bool:
         """True for paths a visitor may reach before signing in."""
         return path in self.PUBLIC_PATHS or path.startswith(self.PUBLIC_PREFIXES)
+
+    async def _apply_security_headers(self, request: Request, call_next):
+        """Attach defensive HTTP security headers to every outgoing response."""
+        response = await call_next(request)
+        self._security_headers.apply(response, request.url.path)
+        return response
+
+    async def _enforce_rate_limit(self, request: Request, call_next):
+        """Throttle excessive API bursts before they reach retrieval or LLM handlers."""
+        rule = self._rate_limit_policy.rule_for(request.method, request.url.path)
+        if rule is None:
+            return await call_next(request)
+
+        client_key = resolve_client_address(
+            request, trust_proxy_headers=self._settings.rate_limit_trust_proxy
+        )
+        decision = self._rate_limiter.check(rule, client_key)
+        if not decision.allowed:
+            LOGGER.warning(
+                "Rate limit terlampaui (%s) untuk %s pada %s %s",
+                rule.name,
+                client_key,
+                request.method,
+                request.url.path,
+            )
+            return JSONResponse(
+                {
+                    "detail": (
+                        f"Terlalu banyak permintaan. "
+                        f"Coba lagi dalam {decision.retry_after_seconds} detik."
+                    )
+                },
+                status_code=429,
+                headers=decision.as_headers(),
+            )
+
+        response = await call_next(request)
+        for header_name, header_value in decision.as_headers().items():
+            response.headers.setdefault(header_name, header_value)
+        return response
 
     async def _require_session(self, request: Request, call_next):
         """Attach the signed-in principal, refusing protected paths without one.

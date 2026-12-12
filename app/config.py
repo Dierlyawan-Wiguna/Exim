@@ -423,6 +423,19 @@ class Settings:
         #: Lets the browser ask the local server to open a cited file natively.
         self.file_opening_enabled: bool = reader.flag("ALLOW_OPEN_FILE", True)
 
+        # --- Web security: headers & API rate limiting ----------------------
+        #: Attach defensive HTTP security headers (CSP, X-Frame-Options, etc.).
+        self.security_headers_enabled: bool = reader.flag("SECURITY_HEADERS_ENABLED", True)
+        #: Throttle abusive request bursts across API routes in memory.
+        self.rate_limit_enabled: bool = reader.flag("RATE_LIMIT_ENABLED", True)
+        #: Honour CF-Connecting-IP / X-Forwarded-For only behind a trusted proxy.
+        self.rate_limit_trust_proxy: bool = reader.flag("RATE_LIMIT_TRUST_PROXY", False)
+        self.rate_limit_window_seconds: int = reader.integer("RATE_LIMIT_WINDOW_SECONDS", 60)
+        self.rate_limit_ask_requests: int = reader.integer("RATE_LIMIT_ASK_MAX", 10)
+        self.rate_limit_search_requests: int = reader.integer("RATE_LIMIT_SEARCH_MAX", 20)
+        self.rate_limit_public_requests: int = reader.integer("RATE_LIMIT_PUBLIC_MAX", 60)
+        self.rate_limit_api_requests: int = reader.integer("RATE_LIMIT_API_MAX", 120)
+
         # --- Sign-in ----------------------------------------------------------
         # One account per role. Passwords are stored only as PBKDF2 hashes;
         # generate a new one with `python main.py hash-password`.
