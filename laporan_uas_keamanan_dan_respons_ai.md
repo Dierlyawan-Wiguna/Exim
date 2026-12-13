@@ -1,7 +1,7 @@
-# Evaluasi Penerapan *HTTP Security Headers* dan *Sliding-Window Rate Limiting* pada Aplikasi Web Exim RAG
+# Laporan Pengembangan Keamanan dan Respons AI pada Aplikasi Web Exim RAG
 
 > [!NOTE]
-> Dokumen ini berisi ringkasan arsitektur, implementasi, hasil pengujian otomatis, serta data perbandingan **Baseline vs Solusi** yang siap dipakai sebagai bahan **Makalah** dan **Slide Presentasi UAS Pengembangan Aplikasi Web**.
+> Dokumen ini merangkum pengembangan keamanan web dan percobaan perbaikan respons AI pada satu aplikasi Exim RAG. Hasil keamanan di bawah berasal dari laporan pengujian sebelumnya; percobaan respons AI dibahas pada bagian 4.
 
 ---
 
@@ -92,3 +92,61 @@ Pengujian dilakukan pada aplikasi `RagWebApplication` dengan `Settings` terisola
 * **Baseline:** 241 pengujian unit & integrasi lulus (dalam 43,68 detik).
 * **Solusi:** Ditambahkan 13 pengujian baru di [test_web_security.py](tests/test_web_security.py) (menguji *sliding window expiry*, isolasi antar-IP/rule, *memory pruning*, verifikasi seluruh header OWASP pada `200`/`401`/`303`/`429`/SSE/`/docs`, serta proteksi anti-spoofing proxy header).
 * **Hasil akhir:** **254 pengujian lulus** (0 gagal) dalam **40,01 detik** tanpa jaringan dan tanpa GPU.
+
+> Angka pada bagian 3 merupakan hasil yang sudah tercatat dalam laporan keamanan sebelumnya. Angka tersebut tidak diukur ulang dalam percobaan respons AI di bawah.
+
+---
+
+## 4. Pengembangan Respons AI
+
+### 4.1. Tujuan dan pendekatan
+
+Selain keamanan, pengembangan dilakukan agar jawaban Exim RAG lebih mudah dipahami oleh orang yang baru mengenal ekspor-impor. Model diarahkan untuk menyampaikan inti jawaban terlebih dahulu, menggunakan kalimat yang jelas dan tidak terlalu panjang, serta menjelaskan istilah teknis saat pertama kali digunakan. Jawaban disusun secara komunikatif dan sopan tanpa mengurangi ketepatan informasi.
+
+Jawaban tetap harus menggunakan kutipan dokumen yang diperoleh dan menyertakan sitasi. Apabila kutipan belum cukup, model diminta menjelaskan keterbatasannya serta membedakan ketentuan umum dari kasus khusus. Angka dan nomor peraturan tetap harus sesuai dengan sumber.
+
+### 4.2. Perbandingan sebelum dan sesudah
+
+| Aspek | Sebelum | Sesudah pengembangan |
+|---|---|---|
+| Gaya bahasa | “Dokumen yang terindeks belum memuat rincian prosedur kepabeanan...” | “Kutipan yang tersedia belum memuat prosedur kepabeanan secara umum...” lalu langsung memberi langkah yang bisa dicoba. |
+| Istilah | Penjelasan istilah awam belum diminta secara khusus. | Model diminta menjelaskan istilah dan singkatan saat pertama digunakan. |
+| Fokus | Jawaban dapat memuat uraian panjang tentang kasus khusus. | Model diminta menjawab pertanyaan utama dan menjelaskan batas kasus khusus. |
+| Dasar jawaban | Jawaban menggunakan konteks dokumen dan sitasi. | Konteks dokumen dan sitasi tetap digunakan; informasi yang tidak ditemukan dalam kutipan perlu dinyatakan. |
+
+### 4.3. Pengujian dan hasil pengamatan
+
+Percobaan menggunakan GPT-6.1 Terra melalui Codex CLI dengan indeks dokumen yang sama. Dua pertanyaan dibandingkan: pertanyaan bawaan web tentang prosedur ekspor dan pertanyaan yang diketik sendiri mengenai persiapan ekspor kopi untuk usaha kecil.
+
+**Cara membandingkan.** Jawaban sebelum dibuat dengan instruksi lama di `PromptBuilder`; jawaban sesudah dibuat dengan instruksi baru yang meminta bahasa lebih ramah dan jelas. Model, indeks dokumen, dan pertanyaan dibuat sama agar perubahan gaya jawabannya lebih mudah dibandingkan. Waktu dan penggunaan memori tidak diukur.
+
+Perbandingan berikut memakai pertanyaan yang sama, yaitu “Bagaimana prosedur kepabeanan untuk mengekspor barang?”:
+
+| Sebelum | Sesudah |
+|---|---|
+| “Dokumen yang terindeks belum memuat rincian prosedur kepabeanan ... secara umum.” Setelah itu jawaban panjang membahas aturan khusus ekspor kembali barang impor sementara sebelum memberi saran. | “Kutipan yang tersedia belum memuat prosedur kepabeanan secara umum ...” Jawaban lalu memberi tautan FAQ Bea Cukai dan menjelaskan bahwa aturan ekspor kembali hanya berlaku untuk kasus khusus. |
+
+Untuk pertanyaan panjang tentang persiapan ekspor kopi, jawaban sesudah pengembangan menyusun informasi menjadi langkah-langkah, menjelaskan data yang disebutkan untuk pendaftaran e-SKA, dan menandai persyaratan yang belum dapat dipastikan dari kutipan. Contoh ini menunjukkan perubahan cara penyampaian; hasilnya belum menjadi pengukuran kuantitatif atau jaminan bahwa setiap jawaban akan selalu lebih baik.
+
+**Cara memberi skor:** setiap jawaban dinilai dari 1 sampai 5. Skor kejelasan melihat apakah bahasanya mudah diikuti; skor fokus melihat apakah inti jawaban disampaikan lebih dulu; skor batas sumber melihat apakah jawaban menjelaskan informasi yang belum ditemukan. Skor 1 berarti masih kurang dan 5 berarti sangat baik.
+
+| Pertanyaan | Versi | Kejelasan | Fokus | Batas sumber |
+|---|---|---:|---:|---:|
+| Prosedur kepabeanan ekspor | Sebelum | 3 | 2 | 3 |
+| Prosedur kepabeanan ekspor | Sesudah | 4 | 5 | 5 |
+| Persiapan ekspor kopi | Sebelum | 3 | 3 | 4 |
+| Persiapan ekspor kopi | Sesudah | 4 | 4 | 5 |
+
+Skor ini adalah penilaian kualitatif atas dua contoh jawaban, bukan hasil uji statistik atau penilaian independen. Hasilnya belum tentu mewakili semua pertanyaan.
+
+Pencarian pada percobaan lokal menggunakan kata kunci tanpa reranker, sehingga dokumen yang diperoleh tidak selalu paling relevan. Sebagian sumber merupakan hasil OCR atau dokumen lama; pengguna perlu memeriksa naskah dan keberlakuannya. Kutipan dokumen dikirim ke OpenAI ketika backend Codex digunakan.
+
+### 4.4. Penerapan pengembangan
+
+Pengembangan diterapkan pada instruksi utama pembentuk jawaban di `app/rag.py`, sehingga menjadi bagian dari kode web. AI diarahkan untuk menjawab dengan ramah, menyampaikan inti terlebih dahulu, menjelaskan istilah teknis secara sederhana, dan memberikan jawaban yang tetap berdasarkan kutipan serta sitasi. Jika kutipan hanya menjawab sebagian pertanyaan, AI diminta menjelaskan batas informasi dengan bahasa yang membantu.
+
+---
+
+## 5. Kesimpulan
+
+Exim RAG memiliki dua bidang pengembangan yang dibahas dalam laporan ini: perlindungan lapisan web melalui security headers dan rate limiting, serta perbaikan respons AI agar lebih mudah dipahami. Hasil uji keamanan terdahulu menunjukkan respons terhadap simulasi yang dijelaskan pada bagian 3. Pengujian respons AI menunjukkan perubahan penyajian pada contoh pertanyaan, tetapi masih memerlukan pengujian lebih luas dan peningkatan relevansi pencarian.

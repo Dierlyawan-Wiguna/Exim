@@ -237,6 +237,18 @@ pertanyaan, pilih "Vietnam" di filter negara.
 
 Lalu buka **http://127.0.0.1:8029**.
 
+### Pengembangan respons AI
+
+Instruksi gaya jawaban menjadi bagian dari kode utama di `app/rag.py`, sehingga
+digunakan langsung oleh aplikasi web. AI diarahkan untuk menjawab dengan ramah,
+menyampaikan inti lebih dahulu, menjelaskan istilah teknis dengan sederhana, dan
+tetap menyertakan sitasi dari dokumen yang ditemukan. Jika kutipan belum cukup,
+AI diminta menjelaskan batas informasi dengan bahasa yang membantu.
+
+Pengujian dilakukan dengan membandingkan jawaban sebelum dan sesudah perbaikan
+menggunakan pertanyaan yang sama. Gaya bahasa membantu penyampaian, sementara
+ketepatan jawaban tetap bergantung pada kecocokan sumber yang ditemukan.
+
 > Google Drive harus aktif sebelum `ingest`. Bila drive `G:` belum termuat,
 > proses indexing menolak berjalan — justru untuk melindungi indeks yang sudah
 > ada. Menjalankan `serve` tetap bisa tanpa `G:`, karena jawaban dilayani dari

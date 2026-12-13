@@ -1,11 +1,11 @@
 # Kerangka Makalah UAS — Pengembangan Aplikasi Web
 
-> **Petunjuk pengisian:** Ganti setiap bagian `[...]` dengan narasi/kalimat lengkap. Untuk angka, tabel, dan diagram teknis, rujuk file [`laporan_uas_keamanan.md`](laporan_uas_keamanan.md).
+> **Petunjuk pengisian:** Ganti setiap bagian `[...]` dengan narasi/kalimat lengkap. Untuk angka, tabel, dan diagram teknis, rujuk file [`laporan_uas_keamanan_dan_respons_ai.md`](laporan_uas_keamanan_dan_respons_ai.md).
 
 ---
 
 ## Halaman Judul / Sampul
-* **Judul Makalah:** *[Misal: Peningkatan Keamanan Aplikasi Web Exim RAG Menggunakan HTTP Security Headers dan Sliding-Window Rate Limiting]*
+* **Judul Makalah:** *[Misal: Pengembangan Keamanan dan Respons AI pada Aplikasi Web Exim RAG]*
 * **Mata Kuliah:** Pengembangan Aplikasi Web
 * **Nama Anggota Kelompok & NIM:** *[Isi nama & NIM seluruh anggota]*
 * **Program Studi / Fakultas / Universitas:** *[Isi institusi]*
@@ -15,7 +15,7 @@
 
 ## Abstrak
 * `[Latar belakang singkat: 1–2 kalimat tentang aplikasi Exim RAG dan celah keamanannya]`
-* `[Solusi yang diterapkan: HTTP Security Headers & Sliding-Window Rate Limiting]`
+* `[Solusi keamanan: HTTP Security Headers & Sliding-Window Rate Limiting; pengembangan AI: peningkatan keterbacaan respons]`
 * `[Metode evaluasi: perbandingan Baseline vs Solusi]`
 * `[Ringkasan hasil utama: skor header keamanan, persentase spam terblokir, kelulusan pengujian]`
 * **Kata Kunci:** *Keamanan Web, FastAPI, HTTP Security Headers, Content-Security-Policy, Rate Limiting, Sliding Window, Exim RAG.*
@@ -37,7 +37,7 @@
 * `[Tujuan pengukuran perbandingan Baseline vs Solusi]`
 
 ### 1.4 Ruang Lingkup & Batasan
-* `[Fokus pada lapisan web HTTP (FastAPI middleware), tanpa memodifikasi model AI/LLM atau korpus sumber]`
+* `[Fokus pada keamanan lapisan web HTTP dan pengembangan instruksi respons AI; model dan korpus sumber tidak dimodifikasi]`
 * `[Pengujian dilakukan secara lokal menggunakan TestClient, pytest, dan verifikasi browser Chrome]`
 
 ---
@@ -84,11 +84,11 @@
 
 ## Bab 4 — Hasil dan Pembahasan
 ### 4.1 Perbandingan Kelengkapan *HTTP Security Headers*
-* `[Masukkan Tabel 3.1 dari laporan_uas_keamanan.md (0/5 menjadi 5/5 + COOP)]`
+* `[Masukkan Tabel 3.1 dari laporan_uas_keamanan_dan_respons_ai.md (0/5 menjadi 5/5 + COOP)]`
 * `[Bahas hasil verifikasi di browser Chrome: tidak ada pelanggaran CSP / 0 error konsol]`
 
 ### 4.2 Perbandingan Ketahanan terhadap *Flood / Spam Request*
-* `[Masukkan Tabel 3.2 dari laporan_uas_keamanan.md + buat grafik batang perbandingan waktu/jumlah request 200 vs 429]`
+* `[Masukkan Tabel 3.2 dari laporan_uas_keamanan_dan_respons_ai.md + buat grafik batang perbandingan waktu/jumlah request 200 vs 429]`
 * `[Analisis penurunan beban backend (60% pada /api/search & /api/ask), kecepatan penolakan (6–9 ms), dan 0% false-positive pada user lain]`
 
 ### 4.3 Hasil Pengujian Otomatis (`pytest`)
@@ -96,6 +96,10 @@
 
 ### 4.4 Ringkasan Ketercapaian & *Trade-off*
 * `[Diskusikan kelebihan (ringan, tanpa Redis, langsung melindungi server) dan keterbatasan solusi (in-memory per-instance; jika multi-worker/cluster perlu store bersama seperti Redis)]`
+
+### 4.5 Perbandingan Respons AI
+* `[Bandingkan gaya bahasa jawaban sebelum dan sesudah percobaan menggunakan pertanyaan contoh web dan pertanyaan ekspor kopi.]`
+* `[Jelaskan bahwa kualitas respons bergantung pada relevansi dokumen yang ditemukan dan hasilnya masih perlu diuji lebih luas.]`
 
 ---
 

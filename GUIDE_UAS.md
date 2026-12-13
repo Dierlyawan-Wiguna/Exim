@@ -2,6 +2,12 @@
 
 Panduan ini disusun untuk menjalankan aplikasi web **Exim RAG** beserta fitur keamanannya (*HTTP Security Headers* & *Sliding-Window Rate Limiting*) secara **ringan** di laptop tanpa perlu mengunduh PyTorch CUDA, model AI, ataupun korpus penuh.
 
+Web yang sama juga memiliki fitur tanya jawab berbasis dokumen. Mode ringan di
+panduan ini menyiapkan antarmuka dan fitur keamanan; agar tanya jawab menghasilkan
+jawaban, diperlukan indeks dokumen, komponen pencarian, dan backend AI yang siap.
+Pengembangan gaya jawaban yang lebih komunikatif dijelaskan pada bagian
+**Pengembangan respons AI** di [README.md](README.md).
+
 ---
 
 ## 1. Prasyarat
@@ -118,5 +124,5 @@ Request ke-1 s.d. ke-60 akan mengembalikan `200`, sedangkan request ke-61 s.d. k
 ---
 
 ## 6. Dokumen Pendukung Lainnya di Proyek Ini
-* [`laporan_uas_keamanan.md`](laporan_uas_keamanan.md) — Data lengkap perbandingan *Baseline vs Solusi*, tabel hasil uji, dan arsitektur.
+* [`laporan_uas_keamanan_dan_respons_ai.md`](laporan_uas_keamanan_dan_respons_ai.md) — Pengembangan keamanan, hasil uji, dan percobaan perbaikan respons AI.
 * [`kerangka_makalah_uas.md`](kerangka_makalah_uas.md) — Kerangka makalah UAS siap isi.

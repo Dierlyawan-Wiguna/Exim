@@ -184,12 +184,12 @@ class TestPromptBuilder:
     )
     def test_answer_language_follows_the_interface(self, isolated_settings, language, named, instruction):
         builder = PromptBuilder(isolated_settings)
-        assert f"dalam {named} yang formal" in builder.build_system_prompt(language)
+        assert f"dalam {named} yang ramah, lugas, dan mudah dipahami orang awam" in builder.build_system_prompt(language)
         assert builder.build_user_prompt("Pertanyaan?", [], language=language).endswith(instruction)
 
     def test_an_unknown_language_falls_back_to_indonesian(self, isolated_settings):
         prompt = PromptBuilder(isolated_settings).build_system_prompt("fr")
-        assert "dalam Bahasa Indonesia yang formal" in prompt
+        assert "dalam Bahasa Indonesia yang ramah, lugas, dan mudah dipahami orang awam" in prompt
 
 
 class TestAnswerStreamOrdering:
