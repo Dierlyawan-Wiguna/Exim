@@ -4,9 +4,9 @@ Sistem tanya-jawab berbasis web atas regulasi dan informasi publik ekspor-impor
 Indonesia: kepabeanan, tarif, larangan dan pembatasan, perizinan, serta
 perjanjian dagang.
 
-Ajukan pertanyaan dalam Bahasa Indonesia, dapatkan jawaban yang berlandaskan
-dokumen sebenarnya — setiap pernyataan disertai sitasi bernomor yang menunjuk ke
-berkas dan halaman sumbernya.
+Ajukan pertanyaan dan baca jawaban dalam bahasa yang dipilih di antarmuka.
+AI diarahkan untuk menjelaskan informasi ekspor-impor dengan bahasa yang mudah
+dipahami. Sitasi bernomor mengarahkan pembaca ke kutipan sumber.
 
 > **Dokumen sumber tidak pernah diubah.** Salinan situs sumber dibuka dalam mode
 > baca-saja, dan aturan itu ditegakkan di dalam kode, bukan sekadar kesepakatan.
@@ -22,6 +22,7 @@ berkas dan halaman sumbernya.
 | **Format** | PDF, DOCX, XLSX/XLSM, PPTX, HTML, CSV, JSON, TXT/MD; gambar melalui OCR opsional |
 | **Pencarian** | Hibrida — vektor BGE-M3 + BM25 SQLite FTS5, digabung dengan reciprocal rank fusion, lalu dipertajam cross-encoder |
 | **Penjawab** | Qwen3 8B lokal via Ollama, atau CLI Claude Code / Codex / Antigravity |
+| **Pengembangan UAS** | Header keamanan HTTP, pembatasan permintaan API, dan instruksi jawaban yang lebih komunikatif untuk pengguna awam |
 | **Sumber eksternal** | Salinan bertanggal SINTA (dengan login & paginasi), Google Scholar, PDDikti, dan situs kampus |
 | **Antarmuka** | Satu halaman: jawaban Markdown mengalir, sitasi dapat diklik, tautan ke sumber asli, salin ke papan klip, unduh dokumen, percakapan tersimpan. Tiga bahasa — Bahasa Indonesia, English, Tiếng Việt — dan jawaban ditulis dalam bahasa yang dipilih |
 | **Skala saat ini** | Indonesia: ±2.500 berkas dari 7 situs (Bea Cukai, JDIH Kemenkeu, e-SKA, LPEI, Bank Indonesia, Ditjen Daglu, Ditjen PEN), ±59.000 potongan teks. Vietnam: Công báo sedang di-crawl |
@@ -237,22 +238,26 @@ pertanyaan, pilih "Vietnam" di filter negara.
 
 Lalu buka **http://127.0.0.1:8029**.
 
-### Pengembangan respons AI
-
-Instruksi gaya jawaban menjadi bagian dari kode utama di `app/rag.py`, sehingga
-digunakan langsung oleh aplikasi web. AI diarahkan untuk menjawab dengan ramah,
-menyampaikan inti lebih dahulu, menjelaskan istilah teknis dengan sederhana, dan
-tetap menyertakan sitasi dari dokumen yang ditemukan. Jika kutipan belum cukup,
-AI diminta menjelaskan batas informasi dengan bahasa yang membantu.
-
-Pengujian dilakukan dengan membandingkan jawaban sebelum dan sesudah perbaikan
-menggunakan pertanyaan yang sama. Gaya bahasa membantu penyampaian, sementara
-ketepatan jawaban tetap bergantung pada kecocokan sumber yang ditemukan.
-
 > Google Drive harus aktif sebelum `ingest`. Bila drive `G:` belum termuat,
 > proses indexing menolak berjalan — justru untuk melindungi indeks yang sudah
 > ada. Menjalankan `serve` tetap bisa tanpa `G:`, karena jawaban dilayani dari
 > indeks, bukan dari berkas aslinya.
+
+### Pengembangan respons AI
+
+Jawaban awal mengutamakan gaya formal dan ringkas. Pengguna yang baru mengenal
+ekspor-impor membutuhkan penjelasan yang mudah diikuti, terutama saat menemui
+singkatan, prosedur, atau aturan yang hanya berlaku untuk kasus tertentu.
+
+[`PromptBuilder`](app/rag.py) menyiapkan instruksi dan konteks jawaban dari
+kutipan hasil pencarian. Instruksinya meminta jawaban langsung,
+bahasa sehari-hari, penjelasan istilah saat pertama muncul, dan langkah bernomor
+bila membantu. AI tetap diminta mencantumkan sitasi, mempertahankan angka dan
+nomor peraturan, serta menyebutkan bagian yang belum terjawab oleh kutipan.
+
+Dua contoh sebelum dan sesudah menunjukkan perubahan cara menyampaikan informasi
+untuk pertanyaan prosedur ekspor dan persiapan ekspor kopi. Hasil dan gambar
+perbandingan tersedia di [laporan UAS](laporan_uas_keamanan_dan_respons_ai.md#43-pengujian-dan-hasil-pengamatan).
 
 ---
 
@@ -714,6 +719,9 @@ dari sumber tersebut.
 | [docs/konfigurasi.md](docs/konfigurasi.md) | Seluruh variabel lingkungan, nilai bawaan, dan saran penyetelan |
 | [docs/operasional.md](docs/operasional.md) | Menjalankan sistem, indexing, penyiapan backend, pemeliharaan |
 | [docs/pemecahan-masalah.md](docs/pemecahan-masalah.md) | Gejala, penyebab, dan penanganannya |
+| [GUIDE_UAS.md](GUIDE_UAS.md) | Cara menjalankan web dan mendemonstrasikan keamanan serta respons AI |
+| [kerangka_makalah_uas.md](kerangka_makalah_uas.md) | Susunan makalah untuk kedua bagian pengembangan |
+| [Laporan pengembangan UAS](laporan_uas_keamanan_dan_respons_ai.md) | Baseline, penerapan, dan hasil perbandingan keamanan serta respons AI |
 
 Contoh konfigurasi lengkap ada di [`.env.example`](.env.example).
 
