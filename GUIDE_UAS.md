@@ -1,12 +1,8 @@
-# Panduan Menjalankan & Demo Web Exim RAG (Mode Ringan UAS)
+# Panduan Menjalankan dan Demo Exim RAG untuk UAS
 
-Panduan ini disusun untuk menjalankan aplikasi web **Exim RAG** beserta fitur keamanannya (*HTTP Security Headers* & *Sliding-Window Rate Limiting*) secara **ringan** di laptop tanpa perlu mengunduh PyTorch CUDA, model AI, ataupun korpus penuh.
+Exim RAG membantu pengguna mencari informasi ekspor-impor dari dokumen sumber. Untuk UAS, aplikasi ini dikembangkan pada dua bagian: keamanan web, lewat header HTTP dan pembatasan permintaan, serta cara AI menyampaikan jawaban agar pengguna awam lebih mudah memahami istilah dan menemukan langkah berikutnya.
 
-Web yang sama juga memiliki fitur tanya jawab berbasis dokumen. Mode ringan di
-panduan ini menyiapkan antarmuka dan fitur keamanan; agar tanya jawab menghasilkan
-jawaban, diperlukan indeks dokumen, komponen pencarian, dan backend AI yang siap.
-Pengembangan gaya jawaban yang lebih komunikatif dijelaskan pada bagian
-**Pengembangan respons AI** di [README.md](README.md).
+Pakai mode ringan di bagian 1–3 untuk membuka antarmuka dan mendemonstrasikan keamanan. Demo tanya jawab langsung memerlukan indeks dokumen, komponen pencarian, dan backend AI yang siap. Gambar perbandingan dapat digunakan untuk menunjukkan hasil pengembangan respons yang sudah didokumentasikan.
 
 ---
 
@@ -116,13 +112,19 @@ Saat server berjalan, kirim burst request ke `/api/public/overview` (batas bawaa
 ```
 Request ke-1 s.d. ke-60 akan mengembalikan `200`, sedangkan request ke-61 s.d. ke-65 langsung ditolak dengan **`429 TOO MANY REQUESTS`**.
 
-### C. Demo Perbandingan *Baseline vs Solusi* di GitHub
+### C. Perbandingan Keamanan di GitHub
 * Buka repositori GitHub dan tunjukkan 2 commit yang terpisah:
   1. `chore: initial baseline exim project` (*baseline*)
   2. `feat: add HTTP security headers and sliding-window rate limiting` (*solusi*)
 
+### D. Demo Pengembangan Respons AI
+
+1. Buka dua pasangan gambar pada [bagian perbandingan respons di laporan](laporan_uas_keamanan_dan_respons_ai.md#43-pengujian-dan-hasil-pengamatan). Contoh pertama memakai pertanyaan bawaan web tentang prosedur ekspor. Contoh kedua memakai pertanyaan pemilik usaha kecil tentang persiapan ekspor kopi.
+2. Tunjukkan bagaimana jawaban setelah pengembangan menyampaikan batas informasi lebih jelas, memberi arah tindak lanjut, dan menyusun langkah saat pertanyaan memerlukannya. Tunjukkan juga sitasi pada jawaban.
+3. Untuk demo langsung, siapkan aplikasi sesuai [langkah mulai cepat](README.md#mulai-cepat), pilih backend AI yang siap dipakai, lalu kirim pertanyaan dari percakapan baru. Jika model demo berbeda dari GPT-6.1 Terra yang dipakai pada perbandingan, sebutkan model yang tampil di web.
+
 ---
 
 ## 6. Dokumen Pendukung Lainnya di Proyek Ini
-* [`laporan_uas_keamanan_dan_respons_ai.md`](laporan_uas_keamanan_dan_respons_ai.md) — Pengembangan keamanan, hasil uji, dan percobaan perbaikan respons AI.
+* [`laporan_uas_keamanan_dan_respons_ai.md`](laporan_uas_keamanan_dan_respons_ai.md) — Latar belakang, baseline, hasil uji keamanan, dan perbandingan respons AI.
 * [`kerangka_makalah_uas.md`](kerangka_makalah_uas.md) — Kerangka makalah UAS siap isi.

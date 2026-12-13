@@ -1,17 +1,30 @@
 # Laporan Pengembangan Keamanan dan Respons AI pada Aplikasi Web Exim RAG
 
 > [!NOTE]
-> Dokumen ini merangkum pengembangan keamanan web dan percobaan perbaikan respons AI pada satu aplikasi Exim RAG. Hasil keamanan di bawah berasal dari laporan pengujian sebelumnya; percobaan respons AI dibahas pada bagian 4.
+> Laporan ini membahas keamanan web dan kualitas penyampaian jawaban AI pada Exim RAG. Bagian 3 memuat hasil uji keamanan yang telah didokumentasikan. Bagian 4 membandingkan dua contoh jawaban sebelum dan sesudah pengembangan.
 
 ---
 
-## 1. Latar Belakang & Analisis Celah Keamanan (*Baseline*)
+## 1. Pendahuluan
+
+### 1.1. Latar belakang
+
+Exim RAG membantu pengguna memahami informasi publik tentang ekspor-impor dari dokumen sumber. Pengguna seperti pemilik usaha kecil yang baru mulai mengekspor perlu memahami singkatan, membedakan aturan umum dari kasus khusus, dan mengetahui langkah yang bisa diambil berdasarkan informasi yang tersedia.
+
+Pengembangan UAS berfokus pada dua kebutuhan tersebut dalam satu aplikasi. Header keamanan dan pembatasan permintaan melindungi lapisan web, sementara penyajian yang lebih komunikatif membantu pembaca memahami jawaban dan menelusuri sumbernya.
+
+### 1.2. Kondisi awal (*baseline*)
 
 Aplikasi **Exim RAG** ([server.py](app/server.py)) berjalan menggunakan **FastAPI** dan melayani antarmuka web serta endpoint API yang mahal secara komputasi (pencarian hibrida BM25 + vektor di `/api/search` dan *streaming* tanya-jawab AI di `/api/ask`).
 
 Pada kondisi awal (*baseline*):
 1. **Proteksi *Brute-Force* Belum Merata:** Pembatasan percobaan hanya diterapkan pada login melalui `LoginThrottle` di [authentication.py](app/authentication.py), sedangkan seluruh endpoint API (`/api/ask`, `/api/search`, `/api/public/overview`, dll.) **belum memiliki *rate limiting***. Akibatnya, satu klien dapat membanjiri endpoint pencarian/LLM tanpa batas.
 2. **Belum Ada *HTTP Security Headers*:** Respons halaman (`/`, `/app`), aset statis (`/static/*`), dan endpoint API tidak menyertakan header keamanan standar OWASP (`Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`), sehingga klien tetap rentan terhadap *clickjacking*, *MIME sniffing*, dan risiko XSS apabila terjadi injeksi skrip.
+
+### 1.3. Rumusan masalah dan tujuan
+
+1. Bagaimana melindungi respons HTTP dan membatasi permintaan API yang berlebihan? Pengembangan menambahkan header keamanan dan pembatasan permintaan, lalu membandingkan hasilnya dengan kondisi awal.
+2. Bagaimana menyajikan jawaban yang mudah dipahami dengan tetap merujuk dokumen? Instruksi awal meminta jawaban formal dan ringkas serta sudah mewajibkan sitasi. Pengembangan menambahkan arahan untuk menjelaskan istilah dan membedakan aturan umum dari kasus khusus. Perbandingan menilai kejelasan, fokus, dan penyampaian batas informasi.
 
 ---
 
@@ -137,16 +150,21 @@ Untuk pertanyaan panjang tentang persiapan ekspor kopi, jawaban sesudah pengemba
 | Persiapan ekspor kopi | Sebelum | 3 | 3 | 4 |
 | Persiapan ekspor kopi | Sesudah | 4 | 4 | 5 |
 
-Skor ini adalah penilaian kualitatif atas dua contoh jawaban, bukan hasil uji statistik atau penilaian independen. Hasilnya belum tentu mewakili semua pertanyaan.
+Skor ini adalah penilaian kualitatif atas dua pasangan jawaban. Cakupan hasil terbatas pada pertanyaan yang dibandingkan.
+
+| Dokumentasi perbandingan | Sebelum | Sesudah |
+|---|---|---|
+| Pertanyaan bawaan web tentang prosedur ekspor | [Gambar sebelum](screenshot-perbandingan/sebelum%2C%20pertanyaan%20dari%20web.png) | [Gambar sesudah](screenshot-perbandingan/sesudah%2C%20pertanyaan%20dari%20web.png) |
+| Pertanyaan sendiri tentang persiapan ekspor kopi | [Gambar sebelum](screenshot-perbandingan/sebelum%2C%20pertanyaan%20sendiri.png) | [Gambar sesudah](screenshot-perbandingan/sesudah%2C%20pertanyaan%20sendiri.png) |
 
 Pencarian pada percobaan lokal menggunakan kata kunci tanpa reranker, sehingga dokumen yang diperoleh tidak selalu paling relevan. Sebagian sumber merupakan hasil OCR atau dokumen lama; pengguna perlu memeriksa naskah dan keberlakuannya. Kutipan dokumen dikirim ke OpenAI ketika backend Codex digunakan.
 
 ### 4.4. Penerapan pengembangan
 
-Pengembangan diterapkan pada instruksi utama pembentuk jawaban di `app/rag.py`, sehingga menjadi bagian dari kode web. AI diarahkan untuk menjawab dengan ramah, menyampaikan inti terlebih dahulu, menjelaskan istilah teknis secara sederhana, dan memberikan jawaban yang tetap berdasarkan kutipan serta sitasi. Jika kutipan hanya menjawab sebagian pertanyaan, AI diminta menjelaskan batas informasi dengan bahasa yang membantu.
+Saat pengguna mengirim pertanyaan, aplikasi mencari kutipan dokumen yang relevan. [`PromptBuilder`](app/rag.py) menyiapkan instruksi dan konteks jawaban. Aplikasi kemudian meneruskannya ke backend AI yang dipilih. Instruksinya meminta AI menyampaikan inti terlebih dahulu, menjelaskan istilah dengan sederhana, dan memakai langkah bernomor jika membantu. Sitasi tetap menyertai klaim faktual, dan cakupan informasi dijelaskan jika kutipan hanya membahas kasus khusus atau menjawab sebagian pertanyaan.
 
 ---
 
 ## 5. Kesimpulan
 
-Exim RAG memiliki dua bidang pengembangan yang dibahas dalam laporan ini: perlindungan lapisan web melalui security headers dan rate limiting, serta perbaikan respons AI agar lebih mudah dipahami. Hasil uji keamanan terdahulu menunjukkan respons terhadap simulasi yang dijelaskan pada bagian 3. Pengujian respons AI menunjukkan perubahan penyajian pada contoh pertanyaan, tetapi masih memerlukan pengujian lebih luas dan peningkatan relevansi pencarian.
+Dalam simulasi keamanan, halaman yang diperiksa menerima header yang ditargetkan, dan pembatasan permintaan menolak 60% permintaan pada masing-masing simulasi pencarian dan tanya jawab. Pada dua contoh respons AI, jawaban sesudah pengembangan memberi arah tindak lanjut lebih awal atau menyusun informasi menjadi langkah yang lebih mudah diikuti. Evaluasi dengan lebih banyak jenis pertanyaan dapat membantu menilai konsistensi gaya dan relevansi kutipan yang ditemukan.
